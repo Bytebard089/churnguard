@@ -13,7 +13,7 @@ export default function Sidebar({ active, onNav, health, predCount = 0 }) {
   const isOk = health?.status === 'ok'
 
   return (
-    <aside style={{
+    <aside className="sidebar" style={{
       width: '230px', minWidth: '230px',
       background: 'var(--bg-surface)',
       borderRight: '1px solid var(--border)',
@@ -45,14 +45,14 @@ export default function Sidebar({ active, onNav, health, predCount = 0 }) {
       </div>
 
       {/* Nav */}
-      <nav style={{ flex: 1, padding: '0.875rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-        <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', padding: '0 0.625rem', marginBottom: '0.375rem' }}>
+      <nav aria-label="Pages" style={{ flex: 1, padding: '0.875rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+        <div className="wide-only" style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.12em', padding: '0 0.625rem', marginBottom: '0.375rem' }}>
           Navigation
         </div>
         {NAV.map(({ id, label, icon: Icon, desc }) => {
           const isActive = active === id
           return (
-            <button key={id} onClick={() => onNav(id)} style={{
+            <button key={id} onClick={() => onNav(id)} aria-current={isActive ? 'page' : undefined} style={{
               display: 'flex', alignItems: 'center', gap: '0.75rem',
               padding: '0.625rem 0.875rem',
               borderRadius: 'var(--radius-md)',
@@ -75,7 +75,7 @@ export default function Sidebar({ active, onNav, health, predCount = 0 }) {
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: '0.8125rem', fontWeight: isActive ? 600 : 500 }}>{label}</div>
-                <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: '0.05rem' }}>{desc}</div>
+                <div className="wide-only" style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: '0.05rem' }}>{desc}</div>
               </div>
               {isActive && <div style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--accent)', boxShadow: '0 0 6px var(--accent)', flexShrink: 0 }} />}
             </button>
@@ -85,14 +85,14 @@ export default function Sidebar({ active, onNav, health, predCount = 0 }) {
 
       {/* Prediction counter */}
       {predCount > 0 && (
-        <div style={{ margin: '0 0.75rem 0.75rem', padding: '0.625rem 0.875rem', background: 'var(--accent-glow)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(108,142,255,0.2)' }}>
+        <div className="wide-only" style={{ margin: '0 0.75rem 0.75rem', padding: '0.625rem 0.875rem', background: 'var(--accent-glow)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(108,142,255,0.2)' }}>
           <div style={{ fontSize: '0.65rem', color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.2rem' }}>Session</div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>{predCount} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--font-body)' }}>predictions made</span></div>
         </div>
       )}
 
       {/* Model status */}
-      <div style={{ margin: '0 0.75rem 1rem', padding: '0.875rem', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
+      <div className="wide-only" style={{ margin: '0 0.75rem 1rem', padding: '0.875rem', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
         <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.625rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <Cpu size={10} /> Model Status
         </div>
@@ -126,8 +126,8 @@ export default function Sidebar({ active, onNav, health, predCount = 0 }) {
       </div>
 
       {/* GitHub link */}
-      <div style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid var(--border)' }}>
-        <a href="https://github.com" target="_blank" rel="noreferrer" style={{
+      <div className="wide-only" style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid var(--border)' }}>
+        <a href="https://github.com/Bytebard089/churnguard" target="_blank" rel="noreferrer" style={{
           display: 'flex', alignItems: 'center', gap: '0.5rem',
           fontSize: '0.75rem', color: 'var(--text-muted)',
           transition: 'color 0.15s',

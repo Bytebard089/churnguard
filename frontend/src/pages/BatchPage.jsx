@@ -153,7 +153,7 @@ export default function BatchPage() {
         {/* Summary KPIs */}
         {summary && (
           <div style={{ marginTop:'1.25rem' }}>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:'0.75rem', marginBottom:'0.75rem' }}>
+            <div className="grid-stats" style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:'0.75rem', marginBottom:'0.75rem' }}>
               {[
                 {label:'Total',       value:summary.total,                 color:'var(--text-primary)'},
                 {label:'High Risk',   value:summary.high_risk,             color:'var(--risk-high)'},

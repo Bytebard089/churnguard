@@ -274,6 +274,7 @@ export default function WhatIfPage() {
       </div>
 
       <div
+        className="grid-split"
         style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',

@@ -80,7 +80,7 @@ export default function PredictPage({ predictFn }) {
     : 'var(--border)'
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 430px', gap: '1.5rem', alignItems: 'start' }}>
+    <div className="grid-split" style={{ display: 'grid', gridTemplateColumns: '1fr 430px', gap: '1.5rem', alignItems: 'start' }}>
       <Card>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
           <SectionTitle sub="Fill in customer details to predict churn probability">

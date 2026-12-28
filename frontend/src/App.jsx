@@ -22,7 +22,7 @@ const PAGE_SUBS = {
 
 function TopBar({ title, page, predCount }) {
   return (
-    <div style={{
+    <div className="topbar" style={{
       padding: '0 2rem', height: '58px',
       borderBottom: '1px solid var(--border)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -43,7 +43,7 @@ function TopBar({ title, page, predCount }) {
             {predCount} pred{predCount !== 1 ? 's' : ''} this session
           </div>
         )}
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+        <div className="wide-only" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
           XGBoost · 5-Fold · v2.0
         </div>
       </div>
@@ -82,11 +82,11 @@ export default function App() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className="app-shell" style={{ display: 'flex', minHeight: '100vh' }}>
       <Sidebar active={page} onNav={setPage} health={health} predCount={history.length} />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+      <div className="app-body" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
         <TopBar title={PAGE_TITLES[page]} page={page} predCount={history.length} />
-        <main style={{ flex: 1, padding: '1.75rem 2rem', overflowY: 'auto' }}>
+        <main className="app-main" style={{ flex: 1, padding: '1.75rem 2rem', overflowY: 'auto' }}>
           {renderPage()}
         </main>
       </div>
