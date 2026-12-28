@@ -14,7 +14,7 @@ function ProbabilityGauge({ probability }) {
   const radius = 72, cx = 90, cy = 90, startAngle = 200, endAngle = -20
   const totalAngle = startAngle - endAngle
   const toXY = (a,r) => ({ x: cx + r*Math.cos(a*Math.PI/180), y: cy - r*Math.sin(a*Math.PI/180) })
-  const arc  = (a1,a2,r) => { const s=toXY(a1,r),e=toXY(a2,r); return `M ${s.x} ${s.y} A ${r} ${r} 0 ${a1-a2>180?1:0} 0 ${e.x} ${e.y}` }
+  const arc  = (a1,a2,r) => { const s=toXY(a1,r),e=toXY(a2,r); return `M ${s.x} ${s.y} A ${r} ${r} 0 ${a1-a2>180?1:0} 1 ${e.x} ${e.y}` }
 
   const fillAngle = startAngle - totalAngle * displayed
   const color = displayed >= 0.65 ? 'var(--risk-high)' : displayed >= 0.35 ? 'var(--risk-med)' : 'var(--risk-low)'
@@ -25,7 +25,7 @@ function ProbabilityGauge({ probability }) {
   const tick65 = toXY(startAngle - totalAngle*0.65, radius+6)
 
   return (
-    <svg viewBox="0 0 180 115" style={{ width:'100%', maxWidth:220, margin:'0 auto', display:'block' }}>
+    <svg viewBox="0 0 180 122" style={{ width:'100%', maxWidth:220, margin:'0 auto', display:'block' }}>
       <path d={arc(startAngle,endAngle,radius)} fill="none" stroke="var(--border)" strokeWidth="10" strokeLinecap="round" />
       {/* Green zone */}
       <path d={arc(startAngle, startAngle-totalAngle*0.35, radius)} fill="none" stroke="rgba(6,214,160,0.15)" strokeWidth="10" strokeLinecap="round" />
