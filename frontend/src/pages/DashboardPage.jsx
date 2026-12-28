@@ -1,4 +1,4 @@
-// DashboardPage.jsx — full upgraded version with session stats, trend sparklines, confusion matrix
+// DashboardPage.jsx — full upgraded version with session stats, confusion matrix
 import React, { useEffect, useState } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -16,29 +16,7 @@ const isNumber = v => typeof v === 'number' && !Number.isNaN(v)
 const fmtPctSafe = v => (isNumber(v) ? fmtPct(v) : '—')
 const metricColorSafe = v => (isNumber(v) ? (v>=0.85?COLORS.low:v>=0.75?COLORS.med:COLORS.high) : 'var(--text-muted)')
 
-const DEMO_DATA = {
-  model_metrics:{ roc_auc:0.916485, precision:0.513269, recall:0.923014, f1:0.659695, accuracy:0.78554 },
-  risk_distribution:{ high:180, medium:320, low:500, high_pct:18, medium_pct:32, low_pct:50 },
-  feature_importance:[
-    {feature:'Contract Month-to-month',importance:0.1821},{feature:'tenure',importance:0.1432},
-    {feature:'MonthlyCharges',importance:0.1124},{feature:'InternetService Fiber',importance:0.0917},
-    {feature:'OnlineSecurity Yes',importance:0.0714},{feature:'PaymentMethod E-check',importance:0.0619},
-    {feature:'TechSupport Yes',importance:0.0541},{feature:'PaperlessBilling Yes',importance:0.0428},
-    {feature:'StreamingTV Yes',importance:0.0319},{feature:'Partner Yes',importance:0.0286},
-  ],
-  prediction_stats:{ total:1384, avg_latency_ms:98.6 },
-  model_health:{
-    fold_metrics:[
-      {roc_auc:0.91611},
-      {roc_auc:0.9172},
-      {roc_auc:0.91656},
-      {roc_auc:0.91762},
-      {roc_auc:0.91498},
-    ],
-  },
-}
-
-function KpiCard({ icon: Icon, label, value, sub, color='var(--accent)', trend }) {
+function KpiCard({ icon: Icon, label, value, sub, color='var(--accent)' }) {
   return (
     <Card style={{ display:'flex', alignItems:'flex-start', gap:'1rem', position:'relative', overflow:'hidden' }}>
       <div style={{ position:'absolute', top:0, right:0, width:80, height:80, background:`radial-gradient(circle, ${color}10 0%, transparent 70%)`, pointerEvents:'none' }} />
@@ -50,7 +28,6 @@ function KpiCard({ icon: Icon, label, value, sub, color='var(--accent)', trend }
         <div style={{ fontFamily:'var(--font-mono)', fontSize:'1.4rem', fontWeight:800, color:'var(--text-primary)', lineHeight:1.2 }}>{value}</div>
         {sub && <div style={{ fontSize:'0.7rem', color:'var(--text-muted)', marginTop:'0.2rem' }}>{sub}</div>}
       </div>
-      {trend && <div style={{ fontSize:'0.7rem', color:trend>0?'var(--risk-low)':'var(--risk-high)', fontFamily:'var(--font-mono)', alignSelf:'flex-start', marginTop:'0.25rem' }}>{trend>0?'↑':'↓'}{Math.abs(trend)}%</div>}
     </Card>
   )
 }
@@ -116,7 +93,7 @@ function SessionPanel({ history }) {
       <SectionTitle sub={`${history.length} prediction${history.length!==1?'s':''} made this session — updating live`}>
         Live Session Analytics
       </SectionTitle>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'0.75rem', marginBottom:'1.25rem' }}>
+      <div className="grid-stats" style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'0.75rem', marginBottom:'1.25rem' }}>
         {[
           {label:'Total Preds',  value:history.length,    color:'var(--accent)'},
           {label:'High Risk',    value:high,              color:'var(--risk-high)'},
@@ -169,16 +146,15 @@ function SessionPanel({ history }) {
 export default function DashboardPage({ predictionHistory = [] }) {
   const [data,    setData]    = useState(null)
   const [loading, setLoading] = useState(true)
-  const [stale,   setStale]   = useState(false)
 
   async function fetchDashboard() {
     setLoading(true)
     try {
       const timeout = new Promise((_,rej) => setTimeout(()=>rej(new Error('timeout')), 12000))
       const payload = await Promise.race([getDashboard(), timeout])
-      setData(payload); setStale(false)
+      setData(payload)
     } catch {
-      setData(DEMO_DATA); setStale(true)
+      setData(null)
     } finally { setLoading(false) }
   }
 
@@ -192,8 +168,16 @@ export default function DashboardPage({ predictionHistory = [] }) {
     </div>
   )
 
+  if (!data) return (
+    <div role="alert" style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'50vh', flexDirection:'column', gap:'1rem', textAlign:'center' }}>
+      <AlertTriangle size={28} color="var(--risk-med)" />
+      <span style={{ color:'var(--text-secondary)', fontSize:'0.875rem' }}>The server isn't answering yet. It sleeps when idle and takes up to a minute to wake.</span>
+      <Button variant="ghost" size="sm" onClick={fetchDashboard}>Try again</Button>
+    </div>
+  )
+
   const { model_metrics, risk_distribution, feature_importance, prediction_stats, model_health, confusion_matrix } = data
-  const totalPreds = (prediction_stats?.total||0) + predictionHistory.length
+  const totalPreds = prediction_stats?.total || 0
 
   const pieData = [
     {name:'High Risk',  value:risk_distribution.high,   color:COLORS.high},
@@ -213,17 +197,8 @@ export default function DashboardPage({ predictionHistory = [] }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:'1.75rem' }}>
 
-      {stale && (
-        <div style={{ padding:'0.625rem 1rem', borderRadius:'var(--radius-md)', background:'rgba(255,209,102,0.08)', border:'1px solid rgba(255,209,102,0.3)', color:'var(--risk-med)', fontSize:'0.8rem', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-          <div style={{ display:'flex', alignItems:'center', gap:'0.5rem' }}>
-            <AlertTriangle size={14} /> Showing cached/demo data — API is cold starting
-          </div>
-          <Button variant="ghost" size="sm" onClick={fetchDashboard}>Retry</Button>
-        </div>
-      )}
-
       {/* Header */}
-      <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between' }}>
+      <div style={{ display:'flex', flexWrap:'wrap', gap:'0.75rem', alignItems:'flex-end', justifyContent:'space-between' }}>
         <div>
           <h1 style={{ fontFamily:'var(--font-display)', fontSize:'1.5rem', fontWeight:800 }}>Model Dashboard</h1>
           <p style={{ color:'var(--text-secondary)', fontSize:'0.875rem', marginTop:'0.25rem' }}>
@@ -231,14 +206,14 @@ export default function DashboardPage({ predictionHistory = [] }) {
           </p>
         </div>
         <div style={{ display:'flex', alignItems:'center', gap:'0.5rem', fontSize:'0.75rem', color:COLORS.low, background:'rgba(6,214,160,0.1)', border:'1px solid rgba(6,214,160,0.3)', padding:'0.375rem 0.875rem', borderRadius:'99px', fontWeight:600 }}>
-          {stale?<AlertTriangle size={13}/>:<CheckCircle size={13}/>}
-          {stale?'Degraded':'Model Healthy · XGBoost v2'}
+          <CheckCircle size={13}/>
+          Model loaded · XGBoost
         </div>
       </div>
 
       {/* KPIs */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'1rem' }}>
-        <KpiCard icon={Brain}        label="OOF ROC-AUC"        value={fmtPctSafe(model_metrics?.roc_auc)}              sub="5-fold cross-validation"          color={COLORS.accent}  trend={2.1} />
+      <div className="grid-stats" style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:'1rem' }}>
+        <KpiCard icon={Brain}        label="OOF ROC-AUC"        value={fmtPctSafe(model_metrics?.roc_auc)}              sub="5-fold cross-validation"          color={COLORS.accent} />
         <KpiCard icon={Zap}          label="Avg Latency"         value={fmtMs(prediction_stats?.avg_latency_ms ?? 0)}     sub="ensemble inference"               color={COLORS.low}               />
         <KpiCard icon={Users}        label="Total Predictions"   value={totalPreds.toLocaleString()}                sub={`+${predictionHistory.length} this session`} color={COLORS.purple} />
         <KpiCard icon={TrendingDown} label="High Risk Rate"      value={`${(risk_distribution?.high_pct ?? 0).toFixed(1)}%`} sub="of scored population"           color={COLORS.high}              />
@@ -250,7 +225,7 @@ export default function DashboardPage({ predictionHistory = [] }) {
       {/* Model metrics bar chart */}
       <Card>
         <SectionTitle sub="All 5 performance dimensions at a glance">Model Performance Metrics</SectionTitle>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'2rem', alignItems:'center' }}>
+        <div className="grid-split" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'2rem', alignItems:'center' }}>
           <div>
             {[
               {label:'ROC-AUC',  value:model_metrics.roc_auc,  color:COLORS.accent},
@@ -272,7 +247,7 @@ export default function DashboardPage({ predictionHistory = [] }) {
       </Card>
 
       {/* Charts row */}
-      <div style={{ display:'grid', gridTemplateColumns:'2fr 1fr', gap:'1.5rem' }}>
+      <div className="grid-split" style={{ display:'grid', gridTemplateColumns:'2fr 1fr', gap:'1.5rem' }}>
         <Card>
           <SectionTitle sub="Top 10 drivers of churn (XGBoost gain importance)">Feature Importance</SectionTitle>
           <ResponsiveContainer width="100%" height={290}>
@@ -314,7 +289,7 @@ export default function DashboardPage({ predictionHistory = [] }) {
       </div>
 
       {/* Confusion matrix + insights */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'1.5rem' }}>
+      <div className="grid-split" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'1.5rem' }}>
         <Card>
           <SectionTitle sub="Model predictions vs ground truth">Confusion Matrix</SectionTitle>
           <ConfusionMatrix cm={confusion_matrix} />
