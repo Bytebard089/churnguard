@@ -138,7 +138,7 @@ export default function PredictionResult({ result }) {
     <div className="fade-in" style={{ display:'flex', flexDirection:'column', gap:'1.25rem' }}>
 
       {/* Gauge + quick stats */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'1rem', alignItems:'center' }}>
+      <div className="grid-split" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'1rem', alignItems:'center' }}>
         <ProbabilityGauge probability={churn_probability} />
         <div style={{ display:'flex', flexDirection:'column', gap:'0.75rem' }}>
           <div>
