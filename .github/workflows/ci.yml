@@ -72,4 +72,4 @@ jobs:
         working-directory: frontend
         run: npm run build
         env:
-          VITE_API_URL: https://churnguard-api.onrender.com
+          VITE_API_URL: https://churnguard-rjcq.onrender.com

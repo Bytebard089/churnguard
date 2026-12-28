@@ -3,7 +3,7 @@
 <div align="center">
   <img src="https://img.shields.io/badge/Status-Production-success?style=for-the-badge&logo=vercel" alt="Status" />
   <a href="https://churnguard-ten.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel" alt="Live Demo" /></a>
-  <a href="https://churnguard-api.onrender.com/docs"><img src="https://img.shields.io/badge/API%20Docs-Swagger-85EA2D?style=for-the-badge&logo=fastapi&logoColor=black" alt="API Docs" /></a>
+  <a href="https://churnguard-rjcq.onrender.com/docs"><img src="https://img.shields.io/badge/API%20Docs-Swagger-85EA2D?style=for-the-badge&logo=fastapi&logoColor=black" alt="API Docs" /></a>
   <br />
   <img src="https://img.shields.io/badge/Python-3.10+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
@@ -188,7 +188,6 @@ pytest tests/ -v
 ---
 
 ## Future Improvements
-- [ ] Implement true SHAP TreeExplainer instead of proxy feature importance.
 - [ ] Add data drift monitoring to track changes in feature distributions.
 - [ ] Integrate a model registry for tracking experiments.
 
