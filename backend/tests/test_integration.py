@@ -96,9 +96,15 @@ class TestPredict:
         assert isinstance(client.post("/predict", json=SAMPLE_CUSTOMER).json()["churn_prediction"], bool)
 
     def test_predict_shap_values_present(self, client):
-        data = client.post("/predict", json=SAMPLE_CUSTOMER).json()
-        assert isinstance(data["shap_values"], list)
-        assert len(data["shap_values"]) > 0
+        # Two opposite customers must not get the same explanation.
+        safe = {**SAMPLE_CUSTOMER, "tenure": 70, "Contract": "Two year", "InternetService": "DSL",
+                "OnlineSecurity": "Yes", "TechSupport": "Yes", "MonthlyCharges": 50.0, "TotalCharges": 3500.0}
+        risky = {**SAMPLE_CUSTOMER, "tenure": 1, "Contract": "Month-to-month", "InternetService": "Fiber optic",
+                 "OnlineSecurity": "No", "TechSupport": "No", "MonthlyCharges": 95.0, "TotalCharges": 95.0}
+        top = [client.post("/predict", json=c).json()["shap_values"] for c in (safe, risky)]
+        assert top[0] and top[1]
+        assert top[0] != top[1]
+        assert sum(e["shap_val"] for e in top[0]) < 0 < sum(e["shap_val"] for e in top[1])
 
     def test_predict_shap_entry_has_correct_keys(self, client):
         data = client.post("/predict", json=SAMPLE_CUSTOMER).json()

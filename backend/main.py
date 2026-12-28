@@ -3,7 +3,7 @@ ChurnGuard API — main.py  (v3.0)
 =================================
 Fixes vs v2.0:
   Fix 1 — engineer_for_serving() imported from core/features.py
-  Fix 2 — real SHAP via shap.TreeExplainer (not gain proxy)
+  Fix 2 — real per-customer SHAP values, computed by XGBoost
   Fix 3 — SQLite logs every prediction; /dashboard reads real data
   Fix 4 — optimal_threshold loaded from metadata.json (not hardcoded 0.5)
 """
@@ -22,6 +22,7 @@ from typing import Any, Union
 import joblib
 import numpy as np
 import pandas as pd
+import xgboost as xgb
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -48,9 +49,7 @@ DB_PATH     = BASE_DIR / "predictions.db"
 _models:       list[Any] = []
 _metadata:     dict      = {}
 _feature_cols: list[str] = []
-_explainer:    Any       = None
 _threshold:    float     = 0.5
-_shap_enabled: bool      = os.getenv("SHAP_ENABLED", "1") == "1"
 
 
 # ─── Fix 3: SQLite ────────────────────────────────────────────────────────────
@@ -145,7 +144,7 @@ def _db_stats() -> dict:
 # ─── Lifespan ─────────────────────────────────────────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _models, _metadata, _feature_cols, _explainer, _threshold
+    global _models, _metadata, _feature_cols, _threshold
     log.info("Loading artifacts …")
     _models       = joblib.load(MODEL_PATH)
     _metadata     = json.loads(META_PATH.read_text())
@@ -153,10 +152,6 @@ async def lifespan(app: FastAPI):
     _threshold    = float(_metadata.get("optimal_threshold", 0.5))  # Fix 4
     log.info("Loaded %d models | %d features | OOF AUC %.4f | threshold %.3f",
              len(_models), len(_feature_cols), _metadata.get("oof_auc",0), _threshold)
-    if _shap_enabled:
-        log.info("SHAP enabled (lazy init)")
-    else:
-        log.info("SHAP disabled (SHAP_ENABLED=0)")
     _init_db()                                     # Fix 3
     yield
     log.info("Shutdown.")
@@ -296,55 +291,29 @@ def _risk_tier(p: float) -> str:
     return "High" if p >= high_cut else "Medium" if p >= low_cut else "Low"
 
 
-def _build_explainer() -> Any:
-    global _explainer
-    if _explainer is None:
-        import shap  # lazy import to reduce startup memory
-
-        _explainer = shap.TreeExplainer(_models[0])
-    return _explainer
-
-
-def _gain_fallback(n: int) -> list[dict]:
-    scores = _models[0].get_booster().get_score(importance_type="gain")
-    total = sum(scores.values()) or 1
-    return sorted(
-        [
-            {"feature": k, "shap_val": round(v / total, 5), "direction": "increases_churn", "value": 0.0}
-            for k, v in scores.items()
-        ],
-        key=lambda x: -abs(x["shap_val"]),
-    )[:n]
-
-
 def _get_shap(feat_df: pd.DataFrame, n: int = 8) -> list[dict]:
-    """Fix 2: real per-prediction Shapley values from shap.TreeExplainer.
-    Uses the modern explainer() call that returns an Explanation object,
-    with fallback for older shap versions."""
-    if not _shap_enabled:
-        return _gain_fallback(n)
-    try:
-        explainer = _build_explainer()
-        # Modern shap API: explainer() returns Explanation object
-        try:
-            explanation = explainer(feat_df)
-            sv = explanation.values[0]  # first sample, shape: (n_features,)
-        except TypeError:
-            # Fallback for older shap versions
-            raw_sv = explainer.shap_values(feat_df)
-            sv = raw_sv[0] if isinstance(raw_sv, list) else raw_sv[0]
-        out  = [
-            {"feature":   name.replace("_"," "),
-             "shap_val":  round(float(v), 5),
-             "direction": "increases_churn" if v > 0 else "decreases_churn",
-             "value":     round(float(feat_df.iloc[0][name]), 4)}
-            for name, v in zip(_feature_cols, sv)
-        ]
-        out.sort(key=lambda x: -abs(x["shap_val"]))
-        return out[:n]
-    except Exception as e:
-        log.warning("SHAP failed, using gain fallback: %s", e)
-        return _gain_fallback(n)
+    """SHAP values for one customer, averaged over the five models that make the score.
+    XGBoost computes these itself, so the server never loads the shap package.
+    Units are log-odds: above zero pushes churn risk up, below zero pushes it down."""
+    rows = xgb.DMatrix(feat_df)
+    contribs = np.mean(
+        [
+            # Same trees as predict_proba, so each model's values add up to its own score.
+            m.get_booster().predict(rows, pred_contribs=True, iteration_range=(0, m.best_iteration + 1))[0][:-1]
+            for m in _models
+        ],
+        axis=0,
+    )  # the last column is the base value, not a feature
+    out = [
+        {
+            "feature": name.replace("_", " "),
+            "shap_val": round(float(v), 5),
+            "direction": "increases_churn" if v > 0 else "decreases_churn",
+            "value": round(float(feat_df.iloc[0][name]), 4),
+        }
+        for name, v in zip(_feature_cols, contribs)
+    ]
+    return sorted(out, key=lambda x: -abs(x["shap_val"]))[:n]
 
 
 # ─── Routes ───────────────────────────────────────────────────────────────────
